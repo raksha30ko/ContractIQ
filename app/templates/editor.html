@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Inspect & Edit Clause Boundaries — ContractIQ{% endblock %}
+
+{% block content %}
+<div class="editor-page">
+    <div class="review-header-bar">
+        <div>
+            <h1>Inspect & Adjust Clause Boundaries</h1>
+            <p class="hero-sub">Review extracted clause segmentation for <strong>{{ review.metadata.filename }}</strong>. If a clause was split incorrectly or multiple paragraphs should be joined, adjust them below.</p>
+        </div>
+        <div>
+            <a href="/document/{{ review.metadata.session_id }}" class="btn btn-primary">
+                &larr; Back to Analysis Review
+            </a>
+        </div>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success">
+        {{ message }}
+    </div>
+    {% endif %}
+
+    <div class="editor-list">
+        {% for c in review.clauses %}
+        <div class="card editor-card" id="edit-{{ c.clause_id }}">
+            <div class="editor-card-header">
+                <span class="clause-id-badge">{{ c.clause_id }}</span>
+                <strong>{{ c.section_title or 'Untitled Section' }}</strong>
+                <span class="meta-tag">Page {{ c.page_number or 1 }} &bull; {{ c.text | length }} characters</span>
+            </div>
+            <div class="editor-card-body">
+                <pre class="editor-text-view">{{ c.text }}</pre>
+
+                <!-- Boundary Adjustment Operations -->
+                <div class="boundary-actions-grid">
+                    <!-- Split Action -->
+                    <form action="/document/{{ review.metadata.session_id }}/boundaries/split" method="post" class="boundary-form">
+                        <input type="hidden" name="clause_id" value="{{ c.clause_id }}">
+                        <label for="split_pos_{{ c.clause_id }}">Split clause into two at character position:</label>
+                        <div class="inline-input-group">
+                            <input type="number" id="split_pos_{{ c.clause_id }}" name="split_pos" min="20" max="{{ c.text | length - 20 }}" placeholder="e.g. 150" required class="input-text">
+                            <button type="submit" class="btn btn-secondary">✂️ Split Clause</button>
+                        </div>
+                    </form>
+
+                    <!-- Merge Action (if not last clause) -->
+                    {% if not loop.last %}
+                    {% set next_clause = review.clauses[loop.index] %}
+                    <form action="/document/{{ review.metadata.session_id }}/boundaries/merge" method="post" class="boundary-form">
+                        <input type="hidden" name="clause_id_1" value="{{ c.clause_id }}">
+                        <input type="hidden" name="clause_id_2" value="{{ next_clause.clause_id }}">
+                        <label>Merge with subsequent clause ({{ next_clause.clause_id }}):</label>
+                        <button type="submit" class="btn btn-secondary">🔗 Merge with {{ next_clause.clause_id }}</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

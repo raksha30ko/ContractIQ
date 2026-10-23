@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Lease Version Comparison — ContractIQ{% endblock %}
+
+{% block content %}
+<div class="review-page">
+    <!-- Comparison Header Bar -->
+    <div class="review-header-bar">
+        <div class="doc-meta">
+            <h1>Lease Version Comparison</h1>
+            <div class="meta-tags">
+                <span class="meta-tag">Version A: <strong>{{ comparison.doc_a.metadata.filename }}</strong></span>
+                <span class="meta-tag">Version B: <strong>{{ comparison.doc_b.metadata.filename }}</strong></span>
+                <span class="meta-tag">Analyzed: <strong>{{ comparison.created_at }}</strong></span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="lang-toggle-bar">
+                <span class="lang-label">Language:</span>
+                <a href="?lang=en" class="lang-btn {% if lang != 'es' %}active{% endif %}">EN</a>
+                <a href="?lang=es" class="lang-btn {% if lang == 'es' %}active{% endif %}">ES</a>
+            </div>
+            <a href="/compare" class="btn btn-secondary">
+                &larr; New Comparison
+            </a>
+            <form action="/compare/{{ comparison.comparison_id }}/delete" method="post" onsubmit="return confirm('Are you sure you want to permanently delete this comparison session and all underlying documents?');" style="display:inline;">
+                <button type="submit" class="btn btn-danger">
+                    🗑️ Delete Comparison & Data
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if translation_disclaimer or lang == 'es' %}
+    <div class="translation-disclaimer-pill" role="status" aria-label="Machine Translation Notice">
+        🌐 <strong>Traducción automática - Solo para fines educativos</strong> &bull; <em>Machine Translated - For Educational Context Only</em>. El texto literal y resaltados de cambios lado a lado permanecen disponibles para verificación directa.
+    </div>
+    {% endif %}
+
+    <!-- Summary Count Cards -->
+    <div class="summary-cards-grid">
+        <div class="summary-card card-careful">
+            <div class="summary-count">{{ comparison.summary.changed_count }}</div>
+            <div class="summary-label">Changed Clauses</div>
+            <p class="summary-hint">Clauses present in both versions where terms, deadlines, or fees were modified.</p>
+        </div>
+        <div class="summary-card card-checking">
+            <div class="summary-count">{{ comparison.summary.added_count }}</div>
+            <div class="summary-label">Added Provisions</div>
+            <p class="summary-hint">New sections introduced in Version B that did not appear in Version A.</p>
+        </div>
+        <div class="summary-card card-uncertain">
+            <div class="summary-count">{{ comparison.summary.removed_count }}</div>
+            <div class="summary-label">Removed Provisions</div>
+            <p class="summary-hint">Clauses present in Version A that were omitted in Version B.</p>
+        </div>
+        <div class="summary-card card-no-issue">
+            <div class="summary-count">{{ comparison.summary.unchanged_count }}</div>
+            <div class="summary-label">Unchanged Clauses</div>
+            <p class="summary-hint">Provisions with identical or near-identical text between versions.</p>
+        </div>
+        {% if comparison.summary.uncertain_count > 0 %}
+        <div class="summary-card card-uncertain" style="border-left-color: #f59e0b;">
+            <div class="summary-count" style="color: #b45309;">{{ comparison.summary.uncertain_count }}</div>
+            <div class="summary-label" style="color: #b45309;">Uncertain Matches</div>
+            <p class="summary-hint">Clauses with moderate similarity or differing titles requiring your inspection.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="section-title-bar" style="margin-top: 1rem;">
+        <h2>Clause-by-Clause Comparison</h2>
+        <div class="filter-controls">
+            <button type="button" class="filter-btn active" data-filter="all">All ({{ comparison.summary.total_alignments }})</button>
+            <button type="button" class="filter-btn" data-filter="changed">Changed ({{ comparison.summary.changed_count }})</button>
+            <button type="button" class="filter-btn" data-filter="added">Added ({{ comparison.summary.added_count }})</button>
+            <button type="button" class="filter-btn" data-filter="removed">Removed ({{ comparison.summary.removed_count }})</button>
+            <button type="button" class="filter-btn" data-filter="unchanged">Unchanged ({{ comparison.summary.unchanged_count }})</button>
+            {% if comparison.summary.uncertain_count > 0 %}
+            <button type="button" class="filter-btn" data-filter="uncertain">Uncertain Matches ({{ comparison.summary.uncertain_count }})</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Alignments List -->
+    <div class="clauses-list">
+        {% for a in comparison.alignments %}
+        <article class="card clause-card" 
+                 data-label="{% if a.is_uncertain %}uncertain{% elif a.status.value == 'Changed' %}changed{% elif a.status.value == 'Added' %}added{% elif a.status.value == 'Removed' %}removed{% else %}unchanged{% endif %}"
+                 id="{{ a.alignment_id }}">
+            
+            <div class="clause-card-header">
+                <div class="clause-ident">
+                    <span class="clause-id-badge">{{ a.alignment_id }}</span>
+                    <strong>
+                        {% if a.clause_a and a.clause_b %}
+                            {{ a.clause_a.section_title or 'Untitled' }} &harr; {{ a.clause_b.section_title or 'Untitled' }}
+                        {% elif a.clause_b %}
+                            {{ a.clause_b.section_title or 'New Section' }}
+                        {% else %}
+                            {{ a.clause_a.section_title or 'Removed Section' }}
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div class="clause-badges">
+                    {% if a.is_uncertain %}
+                    <span class="badge badge-uncertain">⚠️ {% if lang == 'es' %}Coincidencia Incierta{% else %}Uncertain Match{% endif %}</span>
+                    {% elif a.status.value == 'Changed' %}
+                    <span class="badge badge-careful">🔄 {{ a.translated_status or 'Changed' }}</span>
+                    {% elif a.status.value == 'Added' %}
+                    <span class="badge badge-checking">➕ {{ a.translated_status or 'Added in Version B' }}</span>
+                    {% elif a.status.value == 'Removed' %}
+                    <span class="badge badge-uncertain">➖ {{ a.translated_status or 'Removed from Version B' }}</span>
+                    {% else %}
+                    <span class="badge badge-no-issue">⏸️ {{ a.translated_status or 'Unchanged' }}</span>
+                    {% endif %}
+
+                    {% if a.clause_b %}
+                    <span class="category-pill">{{ a.clause_b.translated_category or a.clause_b.category.value }}</span>
+                    {% elif a.clause_a %}
+                    <span class="category-pill">{{ a.clause_a.translated_category or a.clause_a.category.value }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="clause-card-body">
+                <!-- Uncertain Match Callout & Correction Controls -->
+                {% if a.is_uncertain %}
+                <div class="alert alert-error" style="background-color: #fffbeb; color: #92400e; border-color: #fde68a;">
+                    <p><strong>⚠️ {% if lang == 'es' %}Alineación Incierta de Cláusula:{% else %}Uncertain Clause Alignment:{% endif %}</strong> {{ a.uncertainty_reason }}</p>
+                    <form action="/compare/{{ comparison.comparison_id }}/remap" method="post" style="margin-top: 0.75rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                        <input type="hidden" name="alignment_id" value="{{ a.alignment_id }}">
+                        <label for="remap_{{ a.alignment_id }}" style="font-size: 0.85rem; font-weight: 600;">{% if lang == 'es' %}Emparejar con Cláusula de Versión B:{% else %}Correct Match with Version B Clause:{% endif %}</label>
+                        <select name="target_clause_b_id" id="remap_{{ a.alignment_id }}" class="input-text" style="padding: 0.35rem 0.6rem; font-size: 0.85rem;">
+                            <option value="none">None (Separate into Removed & Added)</option>
+                            {% for cb in comparison.doc_b.clauses %}
+                            <option value="{{ cb.clause_id }}" {% if a.clause_b and a.clause_b.clause_id == cb.clause_id %}selected{% endif %}>
+                                {{ cb.clause_id }} &bull; {{ cb.section_title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">
+                            Confirm Pairing
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <!-- Factual Summary of Changes -->
+                <div class="explanation-box">
+                    <h4>{% if lang == 'es' %}Resumen Fáctico del Cambio:{% else %}Factual Change Summary:{% endif %}</h4>
+                    <p>{{ a.translated_factual_summary or a.factual_summary }}</p>
+                </div>
+
+                <!-- Attention Check Shift -->
+                {% if a.attention_change_summary %}
+                <div class="questions-box">
+                    <h4>Attention Checks Comparison:</h4>
+                    <p style="font-size: 0.9rem; color: #334155;">{{ a.attention_change_summary }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Side-by-Side Diff Comparison Grid -->
+                <div class="diff-grid">
+                    <!-- Version A Column -->
+                    <div class="diff-column">
+                        <div class="diff-column-header">
+                            <span class="diff-version-tag">Version A (Original)</span>
+                            {% if a.clause_a %}
+                            <span class="clause-loc">Page {{ a.clause_a.page_number or 1 }}</span>
+                            {% if a.clause_a.attention_label.value == 'Review carefully' %}
+                            <span class="badge badge-careful">🔴 {{ a.clause_a.attention_label.value }}</span>
+                            {% elif a.clause_a.attention_label.value == 'Worth checking' %}
+                            <span class="badge badge-checking">🟡 {{ a.clause_a.attention_label.value }}</span>
+                            {% else %}
+                            <span class="badge badge-no-issue">🟢 {{ a.clause_a.attention_label.value }}</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="clause-loc">Not present</span>
+                            {% endif %}
+                        </div>
+                        <div class="diff-text-box">
+                            {% if a.diff_html_a %}
+                            <div class="diff-rendered">{{ a.diff_html_a | safe }}</div>
+                            {% else %}
+                            <em class="text-muted">(Clause was not present in Version A)</em>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Version B Column -->
+                    <div class="diff-column">
+                        <div class="diff-column-header">
+                            <span class="diff-version-tag">Version B (Revised)</span>
+                            {% if a.clause_b %}
+                            <span class="clause-loc">Page {{ a.clause_b.page_number or 1 }}</span>
+                            {% if a.clause_b.attention_label.value == 'Review carefully' %}
+                            <span class="badge badge-careful">🔴 {{ a.clause_b.attention_label.value }}</span>
+                            {% elif a.clause_b.attention_label.value == 'Worth checking' %}
+                            <span class="badge badge-checking">🟡 {{ a.clause_b.attention_label.value }}</span>
+                            {% else %}
+                            <span class="badge badge-no-issue">🟢 {{ a.clause_b.attention_label.value }}</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="clause-loc">Omitted</span>
+                            {% endif %}
+                        </div>
+                        <div class="diff-text-box">
+                            {% if a.diff_html_b %}
+                            <div class="diff-rendered">{{ a.diff_html_b | safe }}</div>
+                            {% else %}
+                            <em class="text-muted">(Clause was removed in Version B)</em>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

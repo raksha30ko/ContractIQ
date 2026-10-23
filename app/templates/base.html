@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ContractIQ — Consumer Contract Analysis Assistant{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Top Navigation Header -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">
+                <span class="logo-icon">📜</span>
+                <span class="logo-text">Contract<strong>IQ</strong></span>
+                <span class="badge-tag">Educational MVP</span>
+            </a>
+            <nav class="nav-links">
+                <a href="/">Upload Contract</a>
+                <a href="/compare">Compare Leases</a>
+                <a href="/demo">Load Demo Lease</a>
+                <a href="/privacy">Privacy & Security</a>
+                <div class="lang-toggle-bar">
+                    <span class="lang-label">Lang:</span>
+                    <a href="?lang=en" class="lang-btn {% if lang != 'es' %}active{% endif %}">EN</a>
+                    <a href="?lang=es" class="lang-btn {% if lang == 'es' %}active{% endif %}">ES</a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Mandatory Educational Disclaimer Banner -->
+    <aside class="disclaimer-banner" role="complementary" aria-label="Legal Disclaimer">
+        <div class="disclaimer-content">
+            <span class="disclaimer-icon">⚠️</span>
+            <div class="disclaimer-text">
+                <strong>Educational Reading Aid Notice:</strong> ContractIQ is an automated document-analysis tool built strictly for informational and educational purposes. It is <strong>NOT</strong> an attorney or legal-advice service and does not assess legal enforceability, validity, or overall contractual risk. Always consult a licensed attorney in your jurisdiction for legal advice.
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-wrapper">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-meta">
+                <p><strong>ContractIQ v1.0.0</strong> &bull; Configured Scope: Consumer Residential Lease Agreements &bull; Baseline: US-GENERAL</p>
+                <p class="footer-privacy">🔒 100% Local Processing &bull; Zero External Data Sharing &bull; No Model Training on Your Documents</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

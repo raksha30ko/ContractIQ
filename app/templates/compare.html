@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Lease Versions — ContractIQ{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-header">
+        <h1>Compare Two Lease Versions</h1>
+        <p class="hero-sub">
+            Review changes between an original contract and a revised or renewal proposal. ContractIQ aligns clauses, highlights word-level diffs, and describes changes factually.
+        </p>
+    </div>
+
+    <!-- Dual Upload Card -->
+    <div class="card upload-card" style="max-width: 860px;">
+        <div class="card-header">
+            <h2>Upload Two Lease Documents to Compare</h2>
+            <div class="jurisdiction-pill">Scope: Residential Leases (US-GENERAL)</div>
+        </div>
+        <div class="card-body">
+            {% if error_msg %}
+            <div class="alert alert-error" role="alert">
+                <strong>Comparison Error:</strong> {{ error_msg }}
+            </div>
+            {% endif %}
+
+            <form action="/compare" method="post" enctype="multipart/form-data" class="upload-form" id="compareForm">
+                <div class="dual-upload-grid">
+                    <!-- Version A (Original) -->
+                    <div class="upload-column">
+                        <h3>Version A (Original / Existing Lease)</h3>
+                        <p class="file-hints" style="margin-bottom: 0.5rem;">Select your base or previous year's agreement</p>
+                        <div class="drop-zone" id="dropZoneA" onclick="document.getElementById('fileA').click()">
+                            <div class="drop-icon">📑</div>
+                            <label for="fileA" class="file-label">
+                                <strong>Select Version A</strong>
+                            </label>
+                            <input type="file" id="fileA" name="file_a" accept=".pdf,.docx,.txt" required class="file-input" onchange="updateLabel('fileA', 'labelA')">
+                            <div id="labelA" class="file-feedback">No file selected</div>
+                        </div>
+                    </div>
+
+                    <!-- Version B (Revised / Renewal) -->
+                    <div class="upload-column">
+                        <h3>Version B (Revised / Renewal Proposal)</h3>
+                        <p class="file-hints" style="margin-bottom: 0.5rem;">Select the updated or renewal lease agreement</p>
+                        <div class="drop-zone" id="dropZoneB" onclick="document.getElementById('fileB').click()">
+                            <div class="drop-icon">📑</div>
+                            <label for="fileB" class="file-label">
+                                <strong>Select Version B</strong>
+                            </label>
+                            <input type="file" id="fileB" name="file_b" accept=".pdf,.docx,.txt" required class="file-input" onchange="updateLabel('fileB', 'labelB')">
+                            <div id="labelB" class="file-feedback">No file selected</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary btn-large">
+                        Compare Lease Versions
+                    </button>
+                    <a href="/compare/demo" class="btn btn-secondary btn-large">
+                        ✨ Try Demo Lease Comparison (Original vs Renewal)
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Educational Comparison Pillars -->
+    <div class="features-grid">
+        <div class="card feature-card">
+            <div class="feature-icon">🔍</div>
+            <h3>Intelligent Clause Alignment</h3>
+            <p>Clauses are paired based on section titles and semantic similarity, clearly identifying provisions as <strong>Added</strong>, <strong>Removed</strong>, or <strong>Changed</strong>.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon">⚖️</div>
+            <h3>Factual Change Descriptions</h3>
+            <p>Changes in numbers, notice periods, grace days, and penalties are described strictly factually (e.g. <em>"Notice requirement changed from 30 days to 60 days"</em>), avoiding subjective legal risk scores.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon">🛡️</div>
+            <h3>Inspect Uncertain Matches</h3>
+            <p>If clause pairing is uncertain due to restructured headings, ContractIQ explicitly flags it and lets you inspect and correct the alignment.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateLabel(inputId, labelId) {
+        const input = document.getElementById(inputId);
+        const label = document.getElementById(labelId);
+        if (input.files && input.files.length > 0) {
+            label.textContent = `Selected: ${input.files[0].name}`;
+            label.style.color = 'var(--primary)';
+        }
+    }
+</script>
+{% endblock %}

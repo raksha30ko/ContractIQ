@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Error — ContractIQ{% endblock %}
+
+{% block content %}
+<div class="content-page">
+    <div class="card error-card">
+        <div class="card-header">
+            <h1>Notice / Error</h1>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-error">
+                <p><strong>{{ error_title or "An error occurred while processing your request:" }}</strong></p>
+                <p style="margin-top: 0.5rem;">{{ error_message }}</p>
+            </div>
+
+            <div class="error-actions" style="margin-top: 1.5rem;">
+                <a href="/" class="btn btn-primary">&larr; Return to Upload Screen</a>
+                <a href="/demo" class="btn btn-secondary">Try Demo Contract</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

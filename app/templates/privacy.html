@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy, Security & Retention Policy — ContractIQ{% endblock %}
+
+{% block content %}
+<div class="content-page">
+    <div class="card">
+        <div class="card-header">
+            <h1>Privacy, Data Security & Retention Policy</h1>
+        </div>
+        <div class="card-body privacy-body">
+            <h2>1. Local Processing Architecture</h2>
+            <p>
+                ContractIQ is engineered as a local, privacy-first application. When you upload a contract document:
+            </p>
+            <ul>
+                <li>All text parsing, segmentation, rule evaluation, and question-answering are performed entirely on your host machine.</li>
+                <li>No contract text, clauses, personal names, financial details, or metadata are ever transmitted to third-party cloud AI APIs or external servers.</li>
+                <li>Your contracts are <strong>never</strong> used to train, fine-tune, or adapt any artificial intelligence models.</li>
+            </ul>
+
+            <h2>2. What Is Stored and Where</h2>
+            <p>
+                During an active analysis session, ContractIQ temporarily stores files in a sandboxed, isolated directory on the host filesystem:
+            </p>
+            <ul>
+                <li><strong>Storage Location:</strong> <code>./temp_storage/&lt;unique-session-uuid&gt;/</code></li>
+                <li><strong>Stored Artifacts:</strong>
+                    <ul>
+                        <li>The original uploaded contract file (<code>.pdf</code>, <code>.docx</code>, or <code>.txt</code>) for parsing.</li>
+                        <li>An extracted <code>review.json</code> file containing segmented clauses, attention labels, and citations.</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h2>3. Deletion Controls & Automatic Retention Purge</h2>
+            <p>
+                We believe in total user control over private legal documents:
+            </p>
+            <ul>
+                <li><strong>Instant User Deletion:</strong> Clicking the prominent <em>"Delete Document & Data"</em> button in the analysis dashboard instantly and permanently deletes the uploaded file, the parsed JSON representation, and all in-memory references.</li>
+                <li><strong>Automatic TTL Purge:</strong> Any temporary session files that have not been manually deleted are automatically purged after 60 minutes of inactivity.</li>
+            </ul>
+
+            <h2>4. Sanitized Application Logging</h2>
+            <p>
+                To maintain complete privacy, application logs are strictly sanitized:
+            </p>
+            <ul>
+                <li>Logs record only abstract event names, timestamps, file sizes in bytes, and clause count tallies.</li>
+                <li>ContractIQ enforces an absolute invariant: <strong>No raw contract text, PII, names, addresses, or clause contents are ever written to console output or log files.</strong></li>
+                <li>We explicitly note that masking names does not make a contract truly anonymous, which is why raw text is excluded from logs altogether.</li>
+            </ul>
+
+            <h2>5. Educational Boundaries & Legal Notice</h2>
+            <p>
+                ContractIQ is an automated educational reading aid. It is not an attorney and does not provide legal advice. It does not certify that any contract is legally enforceable, compliant with local statutes, or safe to sign. Always consult a licensed attorney for legal counsel.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

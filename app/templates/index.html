@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}ContractIQ — Analyze Your Lease Safely & Transparently{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-header">
+        <h1>Understand Your Lease Agreement Before You Sign</h1>
+        <p class="hero-sub">
+            ContractIQ helps consumers find critical clauses, read clear explanations grounded in the text, and ask questions with exact citations.
+        </p>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card upload-card">
+        <div class="card-header">
+            <h2>Upload a Contract Document</h2>
+            <div class="jurisdiction-pill">Scope: Residential Leases (US-GENERAL)</div>
+        </div>
+        <div class="card-body">
+            {% if error_msg %}
+            <div class="alert alert-error" role="alert">
+                <strong>Upload Error:</strong> {{ error_msg }}
+            </div>
+            {% endif %}
+
+            <form action="/upload" method="post" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-icon">📄</div>
+                    <label for="contractFile" class="file-label">
+                        <strong>Click to select a file</strong> or drag & drop here
+                    </label>
+                    <input type="file" id="contractFile" name="file" accept=".pdf,.docx,.txt" required class="file-input">
+                    <p class="file-hints">Supported formats: Text-based <strong>PDF</strong>, <strong>DOCX</strong>, <strong>TXT</strong> (Max 10 MB)</p>
+                    <div id="fileSelectionFeedback" class="file-feedback"></div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-large" id="submitBtn">
+                        Analyze Contract
+                    </button>
+                    <a href="/demo" class="btn btn-secondary btn-large">
+                        ✨ Try Demo Residential Lease
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Educational Pillars -->
+    <div class="features-grid">
+        <div class="card feature-card">
+            <div class="feature-icon">🔍</div>
+            <h3>Transparent Attention Labels</h3>
+            <p>No mystery scores or letter grades. Each clause is evaluated with clear labels: <em>Review carefully</em>, <em>Worth checking</em>, or <em>No issue detected</em>, with exact rule citations.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon">💬</div>
+            <h3>Grounded Q&A</h3>
+            <p>Ask specific questions about your contract and receive answers citing verbatim clauses. If the document does not contain the answer, ContractIQ explicitly abstains.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon">🛡️</div>
+            <h3>Local Privacy & Instant Purge</h3>
+            <p>Everything runs on your computer. Your document is never used for training or sent to third-party APIs. You can permanently delete it with a single click at any time.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

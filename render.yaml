@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: contractiq
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SESSION_TTL_SECONDS
+        value: 3600
+      - key: CONTRACTIQ_JURISDICTION
+        value: US-GENERAL
+      - key: PYTHON_VERSION
+        value: 3.11.9

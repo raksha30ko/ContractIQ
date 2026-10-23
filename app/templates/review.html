@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}Contract Analysis — {{ review.metadata.filename }} — ContractIQ{% endblock %}
+
+{% block content %}
+<div class="review-page">
+    <!-- Header Bar with Meta & Delete -->
+    <div class="review-header-bar">
+        <div class="doc-meta">
+            <h1>{{ review.metadata.filename }}</h1>
+            <div class="meta-tags">
+                <span class="meta-tag">Format: <strong>{{ review.metadata.file_type }}</strong></span>
+                <span class="meta-tag">Pages: <strong>{{ review.metadata.page_count }}</strong></span>
+                <span class="meta-tag">Clauses Analyzed: <strong>{{ review.total_clauses }}</strong></span>
+                <span class="meta-tag">Uploaded: <strong>{{ review.metadata.created_at }}</strong></span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="lang-toggle-bar">
+                <span class="lang-label">Language:</span>
+                <a href="?lang=en" class="lang-btn {% if lang != 'es' %}active{% endif %}">EN</a>
+                <a href="?lang=es" class="lang-btn {% if lang == 'es' %}active{% endif %}">ES</a>
+            </div>
+            <a href="/document/{{ review.metadata.session_id }}/boundaries" class="btn btn-secondary">
+                ✏️ Inspect / Edit Boundaries
+            </a>
+            <form action="/document/{{ review.metadata.session_id }}/delete" method="post" onsubmit="return confirm('Are you sure you want to permanently delete this document and all extracted analysis data? This action cannot be undone.');" style="display:inline;">
+                <button type="submit" class="btn btn-danger">
+                    🗑️ Delete Document & Data
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if translation_disclaimer or lang == 'es' %}
+    <div class="translation-disclaimer-pill" role="status" aria-label="Machine Translation Notice">
+        🌐 <strong>Traducción automática - Solo para fines educativos</strong> &bull; <em>Machine Translated - For Educational Context Only</em>. El texto contractual original en inglés se conserva íntegro en cada sección para su verificación directa.
+    </div>
+    {% endif %}
+
+    <!-- Summary Count Cards (Explicit counts, strictly NO legal risk scores or grades) -->
+    <div class="summary-cards-grid">
+        <div class="summary-card card-careful">
+            <div class="summary-count">{{ review.flagged_review_carefully_count }}</div>
+            <div class="summary-label">Review carefully</div>
+            <p class="summary-hint">Clauses triggering strict benchmark heuristics (e.g. high penalties, short notice waivers).</p>
+        </div>
+        <div class="summary-card card-checking">
+            <div class="summary-count">{{ review.flagged_worth_checking_count }}</div>
+            <div class="summary-label">Worth checking</div>
+            <p class="summary-hint">Clauses with standard conditions requiring active consumer operational awareness.</p>
+        </div>
+        <div class="summary-card card-no-issue">
+            <div class="summary-count">{{ review.no_issue_count }}</div>
+            <div class="summary-label">No issue detected</div>
+            <p class="summary-hint">Clauses that align with standard residential lease benchmark conventions.</p>
+        </div>
+        <div class="summary-card card-uncertain">
+            <div class="summary-count">{{ review.uncertain_count }}</div>
+            <div class="summary-label">Uncertain / manual review</div>
+            <p class="summary-hint">Clauses where context is ambiguous or confidence is below detection threshold.</p>
+        </div>
+    </div>
+
+    <!-- Grounded Q&A Section -->
+    <section class="card qa-card" id="qaSection">
+        <div class="card-header">
+            <h2>💬 {% if lang == 'es' %}Hacer una Pregunta Sobre Este Contrato{% else %}Ask a Question About This Contract{% endif %}</h2>
+            <span class="qa-badge">{% if lang == 'es' %}Búsqueda con Evidencia{% else %}Evidence-Grounded Search{% endif %}</span>
+        </div>
+        <div class="card-body">
+            <p class="qa-instruction">
+                {% if lang == 'es' %}
+                Haga una pregunta sobre el contrato. ContractIQ busca en las cláusulas extraídas y responde con citas textuales verificables. Si el contrato no contiene la respuesta, se abstiene explícitamente para evitar conjeturas.
+                {% else %}
+                Ask a specific question. ContractIQ searches the extracted clauses and answers with verbatim citations. If the contract does not contain the answer, it explicitly abstains.
+                {% endif %}
+            </p>
+
+            <!-- Preset Prompt Chips -->
+            <div class="prompt-chips">
+                <span class="chip-label">{% if lang == 'es' %}Sugerencias:{% else %}Try asking:{% endif %}</span>
+                {% if lang == 'es' %}
+                <button type="button" class="chip" onclick="setQuestion('¿Cuál es el cargo por demora y cuándo vence el alquiler?')">¿Cuál es el cargo por demora?</button>
+                <button type="button" class="chip" onclick="setQuestion('¿Cuánto aviso se requiere para terminar el contrato o mudarse?')">¿Cuánto aviso para mudarse?</button>
+                <button type="button" class="chip" onclick="setQuestion('¿Cuándo se devuelve el depósito de seguridad y qué deducciones aplican?')">¿Cuándo se devuelve el depósito?</button>
+                <button type="button" class="chip" onclick="setQuestion('¿El contrato se renueva automáticamente por otro período?')">¿Se renueva automáticamente?</button>
+                <button type="button" class="chip chip-unanswerable" onclick="setQuestion('¿Puedo pintar las paredes de la sala o instalar paneles solares?')">¿Puedo pintar paredes? (Prueba de abstención)</button>
+                {% else %}
+                <button type="button" class="chip" onclick="setQuestion('What is the late fee and when is rent due?')">What is the late fee?</button>
+                <button type="button" class="chip" onclick="setQuestion('How much notice is required to terminate or vacate?')">How much notice to terminate?</button>
+                <button type="button" class="chip" onclick="setQuestion('When is the security deposit returned and what can be deducted?')">When is security deposit returned?</button>
+                <button type="button" class="chip" onclick="setQuestion('Does the lease automatically renew into a new term?')">Does the lease automatically renew?</button>
+                <button type="button" class="chip chip-unanswerable" onclick="setQuestion('Can I paint the living room walls or install solar panels?')">Can I paint walls? (Tests Abstention)</button>
+                {% endif %}
+            </div>
+
+            <form action="/document/{{ review.metadata.session_id }}/qa" method="post" class="qa-form">
+                <input type="hidden" name="lang" value="{{ lang or 'en' }}">
+                <div class="qa-input-group">
+                    <input type="text" name="query" id="qaQueryInput" value="{{ qa_query or '' }}" placeholder="{% if lang == 'es' %}Ej., ¿Cuáles son las penalizaciones por salida anticipada?{% else %}E.g., What are the penalties for early termination?{% endif %}" required class="input-text">
+                    <button type="submit" class="btn btn-primary">{% if lang == 'es' %}Preguntar a ContractIQ{% else %}Ask ContractIQ{% endif %}</button>
+                </div>
+            </form>
+
+            {% if qa_result %}
+            <div class="qa-response-box {% if qa_result.is_abstention %}qa-abstention{% endif %}">
+                <div class="qa-response-header">
+                    <strong>{% if lang == 'es' %}Pregunta:{% else %}Question:{% endif %}</strong> {{ qa_result.query }}
+                    {% if qa_result.is_abstention %}
+                    <span class="badge badge-abstain">{% if lang == 'es' %}No Encontrado en el Contrato (Abstención){% else %}Uncertain / Not Found in Contract{% endif %}</span>
+                    {% else %}
+                    <span class="badge badge-cited">{% if lang == 'es' %}Citas Verificadas{% else %}Citations Verified{% endif %} (Score: {{ qa_result.confidence_score }})</span>
+                    {% endif %}
+                </div>
+                <div class="qa-response-body">
+                    <p style="white-space: pre-line;">{{ qa_result.translated_answer or qa_result.answer }}</p>
+                </div>
+
+                {% if qa_result.citations %}
+                <div class="qa-citations">
+                    <h4>{% if lang == 'es' %}Citas de Evidencia Textual (Inglés Original):{% else %}Evidence Citations (Original Verbatim):{% endif %}</h4>
+                    <ul>
+                        {% for cit in qa_result.citations %}
+                        <li>
+                            <a href="#{{ cit.clause_id }}" class="citation-link">
+                                <strong>Clause {{ cit.clause_id }}</strong> (Page {{ cit.page_number or 1 }} &bull; {{ cit.section_title or 'Section' }})
+                            </a>
+                            <div class="citation-snippet">"{{ cit.snippet }}"</div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Clause Explorer & Filter Controls -->
+    <section class="clauses-section">
+        <div class="section-title-bar">
+            <h2>{% if lang == 'es' %}Análisis Detallado de Cláusulas{% else %}Detailed Clause Analysis{% endif %}</h2>
+            <div class="filter-controls">
+                <button type="button" class="filter-btn active" data-filter="all">{% if lang == 'es' %}Todas{% else %}All Clauses{% endif %} ({{ review.total_clauses }})</button>
+                <button type="button" class="filter-btn" data-filter="careful">{% if lang == 'es' %}Revisar con cuidado{% else %}Review carefully{% endif %} ({{ review.flagged_review_carefully_count }})</button>
+                <button type="button" class="filter-btn" data-filter="checking">{% if lang == 'es' %}Vale la pena verificar{% else %}Worth checking{% endif %} ({{ review.flagged_worth_checking_count }})</button>
+                <button type="button" class="filter-btn" data-filter="no-issue">{% if lang == 'es' %}Sin problemas detectados{% else %}No issue detected{% endif %} ({{ review.no_issue_count }})</button>
+            </div>
+        </div>
+
+        <div class="clauses-list">
+            {% for c in review.clauses %}
+            <article class="card clause-card" id="{{ c.clause_id }}" 
+                     data-label="{% if c.attention_label.value == 'Review carefully' %}careful{% elif c.attention_label.value == 'Worth checking' %}checking{% elif c.attention_label.value == 'Uncertain / needs manual review' %}uncertain{% else %}no-issue{% endif %}"
+                     data-category="{{ c.category.value }}">
+                
+                <div class="clause-card-header">
+                    <div class="clause-ident">
+                        <span class="clause-id-badge">{{ c.clause_id }}</span>
+                        <span class="clause-title"><strong>{{ c.section_title or 'Untitled Section' }}</strong></span>
+                        <span class="clause-loc">(Page {{ c.page_number or 1 }})</span>
+                    </div>
+
+                    <div class="clause-badges">
+                        <span class="category-pill">{{ c.translated_category or c.category.value }}</span>
+                        
+                        {% if c.attention_label.value == 'Review carefully' %}
+                        <span class="badge badge-careful">🔴 {{ c.translated_label or 'Review carefully' }}</span>
+                        {% elif c.attention_label.value == 'Worth checking' %}
+                        <span class="badge badge-checking">🟡 {{ c.translated_label or 'Worth checking' }}</span>
+                        {% elif c.attention_label.value == 'Uncertain / needs manual review' %}
+                        <span class="badge badge-uncertain">⚪ {{ c.translated_label or 'Uncertain / Needs Review' }}</span>
+                        {% else %}
+                        <span class="badge badge-no-issue">🟢 {{ c.translated_label or 'No issue detected' }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="clause-card-body">
+                    <!-- Uncertainty / Manual Review Alert if Present -->
+                    {% if c.uncertainty_note %}
+                    <div class="alert alert-uncertainty" style="background-color: #fffbeb; color: #92400e; border: 1px solid #fde68a;">
+                        <strong>⚠️ {% if lang == 'es' %}Requiere Revisión Manual:{% else %}Needs Manual Review:{% endif %}</strong> {{ c.translated_uncertainty_note or c.uncertainty_note }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Why Flagged / Rule Reason -->
+                    {% if c.flag_reasons %}
+                    <div class="flag-reasons-box">
+                        <strong>{% if lang == 'es' %}Motivo de Atención:{% else %}Why Flagged:{% endif %}</strong>
+                        <ul>
+                            {% for r in c.flag_reasons %}
+                            <li>{{ r }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if c.rule_ids %}
+                        <div class="rule-refs">Detection Rules: <code>{{ c.rule_ids | join(", ") }}</code></div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Grounded Evidence Snippets -->
+                    {% if c.evidence_snippets %}
+                    <div class="evidence-snippets-box">
+                        <strong>{% if lang == 'es' %}Fragmentos de Evidencia Literal:{% else %}Supporting Evidence Snippets:{% endif %}</strong>
+                        <div class="evidence-tags">
+                            {% for snip in c.evidence_snippets %}
+                            <span class="evidence-tag">"{{ snip }}"</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Plain Language Explanation -->
+                    <div class="explanation-box">
+                        <h4>{% if lang == 'es' %}Explicación en Lenguaje Sencillo:{% else %}Plain-Language Summary:{% endif %}</h4>
+                        <p>{{ c.translated_explanation or c.plain_explanation }}</p>
+                    </div>
+
+                    <!-- Questions to Ask Counterparty -->
+                    {% if c.counterparty_questions or c.translated_questions %}
+                    <div class="questions-box">
+                        <h4>{% if lang == 'es' %}Preguntas para Clarificar con el Propietario Antes de Firmar:{% else %}Questions to Clarify with Landlord Before Signing:{% endif %}</h4>
+                        <ul>
+                            {% for q in (c.translated_questions if c.translated_questions else c.counterparty_questions) %}
+                            <li>{{ q }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <!-- Verbatim Source Contract Text (Always preserved intact) -->
+                    <details class="verbatim-details" open>
+                        <summary><strong>{% if lang == 'es' %}Texto Literal Original del Contrato (Inglés){% else %}Verbatim Contract Text{% endif %}</strong> (Location: Characters {{ c.char_start }} - {{ c.char_end }})</summary>
+                        <pre class="verbatim-text">{{ c.text }}</pre>
+                    </details>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function setQuestion(text) {
+        document.getElementById('qaQueryInput').value = text;
+        document.getElementById('qaQueryInput').focus();
+    }
+</script>
+{% endblock %}
